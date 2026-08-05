@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Telegram Video Player"
+version = "1.0.0"
+id = "artifacts/telegram-video"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21819
+
+[services.development]
+run = "pnpm --filter @workspace/telegram-video run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/telegram-video", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/telegram-video/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21819"
+BASE_PATH = "/"

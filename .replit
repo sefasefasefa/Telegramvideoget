@@ -18,3 +18,10 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+TELEGRAM_API_HASH = "fa861ea5658ad75c9ea7f6fda5b64ff8"
+TELEGRAM_API_ID = "37930081"
+TELEGRAM_PHONE = "+905425549734"

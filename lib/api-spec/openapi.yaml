@@ -3,20 +3,28 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Telegram Video Stream API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Telegram authentication
+  - name: dialogs
+    description: Telegram channels and groups
+  - name: saved
+    description: Saved channel management
+  - name: videos
+    description: Video listing
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,274 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /telegram/auth/status:
+    get:
+      operationId: getAuthStatus
+      tags: [auth]
+      summary: Get Telegram auth connection status
+      responses:
+        "200":
+          description: Auth status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthStatus"
+
+  /telegram/auth/send-code:
+    post:
+      operationId: sendCode
+      tags: [auth]
+      summary: Send verification code to phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendCodeInput"
+      responses:
+        "200":
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendCodeResult"
+        "400":
+          description: Bad request
+
+  /telegram/auth/verify-code:
+    post:
+      operationId: verifyCode
+      tags: [auth]
+      summary: Verify the received code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyCodeInput"
+      responses:
+        "200":
+          description: Verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyCodeResult"
+        "400":
+          description: Invalid code
+
+  /telegram/auth/verify-2fa:
+    post:
+      operationId: verify2fa
+      tags: [auth]
+      summary: Verify two-factor authentication password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Verify2faInput"
+      responses:
+        "200":
+          description: 2FA verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthStatus"
+        "400":
+          description: Wrong password
+
+  /telegram/auth/logout:
+    post:
+      operationId: telegramLogout
+      tags: [auth]
+      summary: Logout from Telegram
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogoutResult"
+
+  /telegram/dialogs:
+    get:
+      operationId: listDialogs
+      tags: [dialogs]
+      summary: List all Telegram channels and groups
+      responses:
+        "200":
+          description: List of dialogs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TelegramDialog"
+        "401":
+          description: Not authenticated
+
+  /telegram/dialogs/{channelId}/topics:
+    get:
+      operationId: getChannelTopics
+      tags: [dialogs]
+      summary: List topics/threads in a supergroup
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TelegramTopic"
+        "401":
+          description: Not authenticated
+
+  /telegram/dialogs/{channelId}/videos:
+    get:
+      operationId: getChannelVideos
+      tags: [videos]
+      summary: List videos in a channel or group
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: offset
+          in: query
+          schema:
+            type: number
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 20
+      responses:
+        "200":
+          description: Video list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoListResult"
+        "401":
+          description: Not authenticated
+
+  /telegram/dialogs/{channelId}/topics/{topicId}/videos:
+    get:
+      operationId: getTopicVideos
+      tags: [videos]
+      summary: List videos in a specific topic/thread
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: topicId
+          in: path
+          required: true
+          schema:
+            type: number
+        - name: offset
+          in: query
+          schema:
+            type: number
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 20
+      responses:
+        "200":
+          description: Video list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoListResult"
+        "401":
+          description: Not authenticated
+
+  /telegram/saved:
+    get:
+      operationId: getSavedChannels
+      tags: [saved]
+      summary: Get user's saved channels/groups
+      responses:
+        "200":
+          description: Saved channels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedChannel"
+    post:
+      operationId: addSavedChannel
+      tags: [saved]
+      summary: Save a channel/group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SavedChannelInput"
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedChannel"
+
+  /telegram/saved/{channelId}:
+    delete:
+      operationId: removeSavedChannel
+      tags: [saved]
+      summary: Remove a saved channel/group
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+
+    patch:
+      operationId: updateSavedTopics
+      tags: [saved]
+      summary: Update selected topics for a saved group
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTopicsInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedChannel"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +310,229 @@ components:
       required:
         - status
 
+    AuthStatus:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        phone:
+          type: ["string", "null"]
+        name:
+          type: ["string", "null"]
+        userId:
+          type: ["string", "null"]
+      required:
+        - connected
+        - phone
+        - name
+        - userId
+
+    SendCodeInput:
+      type: object
+      properties:
+        phone:
+          type: string
+      required:
+        - phone
+
+    SendCodeResult:
+      type: object
+      properties:
+        phoneCodeHash:
+          type: string
+      required:
+        - phoneCodeHash
+
+    VerifyCodeInput:
+      type: object
+      properties:
+        code:
+          type: string
+        phoneCodeHash:
+          type: string
+      required:
+        - code
+        - phoneCodeHash
+
+    VerifyCodeResult:
+      type: object
+      properties:
+        needs2fa:
+          type: boolean
+        connected:
+          type: boolean
+      required:
+        - needs2fa
+        - connected
+
+    Verify2faInput:
+      type: object
+      properties:
+        password:
+          type: string
+      required:
+        - password
+
+    LogoutResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    TelegramDialog:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+          enum: [channel, group, supergroup]
+        username:
+          type: ["string", "null"]
+        participantsCount:
+          type: ["number", "null"]
+        hasTopics:
+          type: boolean
+      required:
+        - id
+        - title
+        - type
+        - username
+        - participantsCount
+        - hasTopics
+
+    TelegramTopic:
+      type: object
+      properties:
+        id:
+          type: number
+        title:
+          type: string
+        unreadCount:
+          type: number
+      required:
+        - id
+        - title
+        - unreadCount
+
+    TelegramVideo:
+      type: object
+      properties:
+        messageId:
+          type: number
+        channelId:
+          type: string
+        date:
+          type: string
+        fileSize:
+          type: ["number", "null"]
+        duration:
+          type: ["number", "null"]
+        width:
+          type: ["number", "null"]
+        height:
+          type: ["number", "null"]
+        caption:
+          type: ["string", "null"]
+        mimeType:
+          type: string
+        fileName:
+          type: ["string", "null"]
+        streamUrl:
+          type: string
+        thumbUrl:
+          type: ["string", "null"]
+      required:
+        - messageId
+        - channelId
+        - date
+        - fileSize
+        - duration
+        - width
+        - height
+        - caption
+        - mimeType
+        - fileName
+        - streamUrl
+        - thumbUrl
+
+    VideoListResult:
+      type: object
+      properties:
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/TelegramVideo"
+        hasMore:
+          type: boolean
+        nextOffset:
+          type: ["number", "null"]
+        total:
+          type: ["number", "null"]
+      required:
+        - videos
+        - hasMore
+        - nextOffset
+        - total
+
+    SavedChannel:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+        username:
+          type: ["string", "null"]
+        hasTopics:
+          type: boolean
+        selectedTopics:
+          type: ["array", "null"]
+          items:
+            type: number
+        addedAt:
+          type: string
+      required:
+        - id
+        - title
+        - type
+        - username
+        - hasTopics
+        - selectedTopics
+        - addedAt
+
+    SavedChannelInput:
+      type: object
+      properties:
+        channelId:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+        username:
+          type: ["string", "null"]
+        hasTopics:
+          type: boolean
+      required:
+        - channelId
+        - title
+        - type
+        - username
+        - hasTopics
+
+    UpdateTopicsInput:
+      type: object
+      properties:
+        topicIds:
+          type: array
+          items:
+            type: number
+      required:
+        - topicIds
